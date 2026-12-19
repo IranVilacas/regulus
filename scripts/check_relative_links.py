@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Fail if a relative Markdown link outside docs/ points to a missing path.
+
+External URLs, mailto: links and pure #anchors are skipped. Links inside
+fenced code blocks are ignored, so template examples (e.g. `related.md`
+in docs/project-conventions.md) never fail the check.
+"""
+import re
+import sys
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+SKIP_PREFIXES = ("http://", "https://", "mailto:", "#", "//")
+
+def check(root: Path) -> list[str]:
+    broken = []
+    for md in sorted(root.rglob("*.md")):
+        rel = md.relative_to(root)
+        if rel.parts[0] in ("docs", ".git"):
+            continue
+        in_fence = False
+        for lineno, line in enumerate(md.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if line.lstrip().startswith("```"):
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                continue
+            for target in LINK.findall(line):
+                if target.startswith(SKIP_PREFIXES):
+                    continue
+                path_part = unquote(urlsplit(target).path)
+                if not path_part:
+                    continue
+                if not (md.parent / path_part).resolve().exists():
+                    broken.append(f"{rel}:{lineno}: broken relative link -> {target}")
+    return broken
+
+if __name__ == "__main__":
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
+    problems = check(root)
+    if problems:
+        print("\n".join(problems))
+        sys.exit(1)
+    print("All relative Markdown links outside docs/ resolve.")
