@@ -255,5 +255,5 @@ This platform supports compliance with:
 ## See Also
 
 - [Architecture Documentation](../../docs/architecture/architecture.md)
-- [Policy Guards Reference](../../platform/core/regulus-ai-policy/README.md)
-- [Privacy Filters Reference](../../platform/core/regulus-ai-privacy/README.md)
+- [Policy Guards Reference](../../platform/core/regulus-ai-policy/)
+- [Privacy Filters Reference](../../platform/core/regulus-ai-privacy/)
