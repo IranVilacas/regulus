@@ -139,3 +139,5 @@ jobs:
       - name: Build docs (strict)
         working-directory: documentation
         run: mkdocs build --strict
+      - name: Check relative Markdown links outside docs/
+        run: python scripts/check_relative_links.py
