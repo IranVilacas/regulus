@@ -110,6 +110,35 @@ jobs:
           REGULUS_SERVER_TOKEN: ci-token
         run: python adapters/python/examples/quickstart.py
 
+      - name: Client-only install (no google-adk) checks against the server
+        env:
+          REGULUS_SERVER_URL: http://127.0.0.1:8787
+          REGULUS_SERVER_TOKEN: ci-token
+        run: |
+          python -m venv /tmp/regulus-client-only
+          /tmp/regulus-client-only/bin/pip install adapters/python
+          /tmp/regulus-client-only/bin/python - <<'PY'
+          import asyncio
+          import importlib.util
+
+          try:
+              adk_spec = importlib.util.find_spec("google.adk")
+          except ModuleNotFoundError:
+              adk_spec = None
+          assert adk_spec is None, "google-adk must not be installed client-only"
+          from regulus_adk import RegulusClient
+
+          async def main():
+              async with RegulusClient() as client:
+                  decision = await client.check("run", {"app_name": "bank", "agent_name": "assistant", "tenant_id": "acme",
+                       "user_id": "u1", "session_id": "s1", "invocation_id": "inv-1",
+                       "purpose_code": "account-servicing", "region": "europe-west2"})
+                  assert decision.allowed, decision
+                  print("client-only check allowed:", decision.decision)
+
+          asyncio.run(main())
+          PY
+
       - name: Verify the audit chain the server wrote
         run: |
           JAR=$(ls platform/cli/regulus-cli/build/libs/regulus-cli-*.jar | grep -v sources | grep -v javadoc | head -1)
