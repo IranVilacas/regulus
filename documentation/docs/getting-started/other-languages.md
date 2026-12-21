@@ -57,7 +57,7 @@ is blocked (`control_plane_unreachable`), and a failed audit write stops the run
 ## Python
 
 ```bash
-pip install -e adapters/python     # from a clone; not on PyPI yet
+pip install -e 'adapters/python[adk]'  # from a clone; not on PyPI yet. Without [adk], only RegulusClient is installed.
 ```
 
 ```python
