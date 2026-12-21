@@ -8,6 +8,10 @@ API may change between minor versions.
 
 ### Added
 
+- The Python adapter's `google-adk` dependency is now the optional `adk` extra
+  (`pip install 'regulus-adk[adk]'`); installing without it gives `RegulusClient` alone
+  (only `httpx`), and `RegulusPlugin` is imported lazily, raising an `ImportError` that
+  names the extra when ADK is absent (#260).
 - **Rejected audit events can be dead-lettered without storing their payload.**
   A rejected audit event is now logged at `ERROR` naming the field and its limit and
   notified to every registered `RejectionHandler`; auto-configuration registers any
