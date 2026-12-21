@@ -46,7 +46,7 @@ java -jar platform/server/regulus-server/build/libs/regulus-server-*.jar serve \
 
 # 2. Install the adapter and run the example agent (stub model, no keys).
 python -m venv .venv && . .venv/bin/activate
-pip install -e adapters/python
+pip install -e 'adapters/python[adk]'
 python adapters/python/examples/quickstart.py
 
 # 3. Check the audit chain the server wrote.
@@ -101,6 +101,34 @@ The session-state keys are the same as the Java `RegulusState` keys:
 | `regulus.region` | Where the call is processed, checked against the residency allowlist |
 | `regulus.identity.expires_at` | Token expiry as a timezone-aware `datetime` or an ISO instant with seconds and an offset, e.g. `2030-01-01T05:30:00+05:30` or `2030-01-01T00:00:00Z`. The adapter sends UTC. An unparseable value counts as expired. |
 | `regulus.attr.<name>` | Policy attributes, e.g. `regulus.attr.vulnerable_customer` |
+
+## Use the client without ADK
+
+`RegulusClient` needs only `httpx`; Google ADK is an optional extra for the plugin.
+An app on another framework (or none) can install just the client and call the same
+control plane:
+
+```bash
+pip install -e adapters/python        # client only
+pip install -e 'adapters/python[adk]' # client + RegulusPlugin for Google ADK
+```
+
+```python
+from regulus_adk import RegulusClient
+
+async with RegulusClient() as client:  # REGULUS_SERVER_URL / REGULUS_SERVER_TOKEN, as above
+    decision = await client.check(
+        "run",
+        {"app_name": "bank", "agent_name": "assistant", "tenant_id": "acme", "user_id": "u1",
+         "session_id": "s1", "invocation_id": "inv-1",
+         "purpose_code": "account-servicing", "region": "europe-west2"},
+    )
+    if not decision.allowed:
+        raise RuntimeError(decision.refusal_message())
+```
+
+`from regulus_adk import RegulusPlugin` without the `adk` extra raises an `ImportError`
+naming the extra to install. The kill-switch calls below work the same client-only.
 
 ## Operating the kill switch
 
